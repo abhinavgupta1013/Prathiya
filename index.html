@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prathiya | Premium Messaging</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0a0a0a;
+            --card-bg: #141414;
+            --sidebar-bg: #0f0f0f;
+            --accent-color: #ffffff;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --error-color: #ff4d4d;
+            --success-color: #00e676;
+            --input-bg: #1f1f1f;
+            --bubble-sent: #2a2a2a;
+            --bubble-received: #1a1a1a;
+            --border-color: rgba(255, 255, 255, 0.05);
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            /* Mobile-first: full screen on mobile, centered on desktop */
+        }
+
+        /* Container for the whole app to simulate a mobile device on desktop */
+        #app-container {
+            width: 100%;
+            height: 100%;
+            max-width: 500px; /* Max width for desktop to look like a phone */
+            background-color: var(--bg-color);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 0 100px rgba(0,0,0,0.5);
+        }
+
+        @media (max-width: 500px) {
+            #app-container {
+                max-width: none;
+                box-shadow: none;
+            }
+        }
+
+        /* --- Auth Page Styles --- */
+        #auth-page {
+            width: 100%;
+            height: 100%;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            overflow-y: auto;
+        }
+
+        .auth-card {
+            background-color: transparent;
+            padding: 0;
+            border-radius: 0;
+            box-shadow: none;
+            border: none;
+        }
+
+        .header { text-align: center; margin-bottom: 32px; }
+        .header h1 { font-size: 28px; font-weight: 600; margin-bottom: 8px; letter-spacing: -0.5px; }
+        .header p { color: var(--text-secondary); font-size: 14px; }
+
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-size: 12px; font-weight: 500; color: var(--text-secondary); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 1px; }
+
+        input {
+            width: 100%;
+            background-color: var(--input-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 14px 16px;
+            border-radius: 12px;
+            color: white;
+            font-size: 15px;
+            outline: none;
+            transition: var(--transition);
+        }
+        input:focus { border-color: rgba(255, 255, 255, 0.3); background-color: #252525; }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            border-radius: 12px;
+            border: none;
+            background-color: var(--accent-color);
+            color: black;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+        .toggle-text { text-align: center; margin-top: 24px; font-size: 14px; color: var(--text-secondary); }
+        .toggle-text span { color: var(--text-primary); cursor: pointer; font-weight: 500; margin-left: 4px; }
+        .toggle-text span:hover { text-decoration: underline; }
+
+        .message { padding: 12px; border-radius: 8px; font-size: 13px; margin-bottom: 20px; display: none; text-align: center; }
+        .message.error { background-color: rgba(255, 77, 77, 0.1); color: var(--error-color); display: block; }
+        .message.success { background-color: rgba(0, 230, 118, 0.1); color: var(--success-color); display: block; }
+
+        /* --- Chat Page Styles --- */
+        #chat-page {
+            display: none;
+            width: 100%;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            background-color: var(--sidebar-bg);
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 10;
+            transition: transform 0.3s ease;
+        }
+
+        .sidebar.hidden-mobile {
+            transform: translateX(-100%);
+        }
+
+        .main-chat {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            background-color: var(--bg-color);
+            position: absolute;
+            top: 0;
+            left: 0;
+            z-index: 5;
+            transition: transform 0.3s ease;
+            overflow: hidden; /* Prevent body scroll */
+        }
+
+        .main-chat.visible-mobile {
+            z-index: 15;
+            transform: translateX(0);
+        }
+
+        .main-chat.hidden-mobile {
+            transform: translateX(100%);
+        }
+
+        .sidebar-header {
+            padding: 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .sidebar-header h2 { font-size: 22px; font-weight: 600; margin-bottom: 16px; letter-spacing: -0.5px; }
+
+        .my-profile {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 16px;
+            border: 1px solid var(--border-color);
+        }
+
+        .avatar {
+            width: 40px;
+            height: 40px;
+            background: #2a2a2a;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .profile-info { overflow: hidden; }
+        .profile-info h4 { font-size: 14px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+        .profile-info p { font-size: 11px; color: var(--text-secondary); white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+
+        .user-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px;
+        }
+
+        .user-item {
+            padding: 12px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 4px;
+            border: 1px solid transparent;
+            user-select: none;
+        }
+
+        .user-item:hover { background: rgba(255, 255, 255, 0.05); }
+        .user-item.active { background: rgba(255, 255, 255, 0.08); border-color: var(--border-color); }
+
+        #active-chat {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(10, 10, 10, 0.85);
+            backdrop-filter: blur(20px);
+            z-index: 10;
+            flex-shrink: 0;
+        }
+
+        .chat-header h3 { font-size: 17px; font-weight: 600; }
+
+        .messages-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+            background-image: radial-gradient(circle at 50% 50%, rgba(255,255,255,0.02) 0%, transparent 100%);
+        }
+
+        .message-bubble {
+            max-width: 85%;
+            padding: 10px 14px;
+            border-radius: 18px;
+            font-size: 14.5px;
+            line-height: 1.5;
+            position: relative;
+            animation: slideUp 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            word-wrap: break-word;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .message-bubble.sent {
+            align-self: flex-end;
+            background: linear-gradient(135deg, var(--accent-color) 0%, #e0e0e0 100%);
+            color: #000;
+            border-bottom-right-radius: 4px;
+            box-shadow: 0 4px 12px rgba(255, 255, 255, 0.05);
+        }
+
+        .message-bubble.received {
+            align-self: flex-start;
+            background-color: #262626;
+            color: #fff;
+            border-bottom-left-radius: 4px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .msg-time {
+            font-size: 9px;
+            margin-top: 4px;
+            display: block;
+            opacity: 0.6;
+            text-align: right;
+        }
+
+        .message-bubble.sent .msg-time { color: rgba(0,0,0,0.6); }
+
+        .input-area {
+            padding: 16px 20px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 10px;
+            background: var(--bg-color);
+            align-items: center;
+            flex-shrink: 0;
+            padding-bottom: env(safe-area-inset-bottom, 16px);
+        }
+
+        .input-area input { 
+            flex: 1; 
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 24px;
+            padding: 12px 20px;
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+        
+        .input-area input:focus {
+            border-color: var(--accent-color);
+            background: #222;
+        }
+
+        .input-area button { 
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .no-chat-selected {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            text-align: center;
+            padding: 40px;
+        }
+
+        .no-chat-selected svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 16px;
+            opacity: 0.2;
+        }
+
+        .logout-btn-mini {
+            padding: 8px 16px;
+            font-size: 12px;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            width: auto;
+            border-radius: 8px;
+        }
+        .logout-btn-mini:hover { background: rgba(255, 255, 255, 0.05); }
+
+        .view-profile-mini-btn:hover {
+            opacity: 1 !important;
+            color: var(--accent-color);
+        }
+
+        .loader {
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(0, 0, 0, 0.1);
+            border-top: 2px solid black;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.5s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Modal Styles */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            padding: 32px;
+            border-radius: 24px;
+            width: 90%;
+            max-width: 400px;
+            border: 1px solid var(--border-color);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+        }
+
+        .modal-content h3 {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 24px;
+        }
+
+        .modal-content .btn.secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-primary);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.2); }
+
+        @media (max-width: 768px) {
+            /* Already handled by mobile-first absolute positioning */
+        }
+    </style>
+</head>
+<body>
+    <div id="app-container">
+        <!-- Auth Page -->
+        <div id="auth-page" class="fade-in">
+        <div class="auth-card">
+            <div class="header">
+                <h1 id="auth-title">Prathiya</h1>
+                <p id="auth-subtitle">Sign in to start messaging</p>
+            </div>
+            <div id="auth-msg" class="message"></div>
+            
+            <!-- Login Form -->
+            <form id="login-form">
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="login-email" placeholder="name@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="login-password" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn" id="login-btn">
+                    <span class="btn-text">Sign In</span>
+                    <div class="loader"></div>
+                </button>
+            </form>
+
+            <!-- Signup Form -->
+            <form id="signup-form" class="hidden">
+                <div class="form-group">
+                    <label>Full Name</label>
+                    <input type="text" id="signup-name" placeholder="John Doe" required>
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" id="signup-email" placeholder="name@example.com" required>
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="signup-password" placeholder="••••••••" required>
+                </div>
+                <div class="form-group">
+                    <label>Confirm Password</label>
+                    <input type="password" id="signup-confirm" placeholder="••••••••" required>
+                </div>
+                <button type="submit" class="btn" id="signup-btn">
+                    <span class="btn-text">Create Account</span>
+                    <div class="loader"></div>
+                </button>
+            </form>
+
+            <div class="toggle-text">
+                <span id="toggle-hint">Don't have an account?</span>
+                <span id="toggle-btn">Sign Up</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chat Page (Homepage) -->
+    <div id="chat-page">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+                    <h2 style="font-size: 24px; letter-spacing: -1px;">Prathiya</h2>
+                    <div style="display: flex; gap: 8px;">
+                        <button id="refresh-users" class="logout-btn-mini" title="Refresh user list">
+                            <svg style="width: 14px; height: 14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                        </button>
+                        <button id="open-profile-btn" class="logout-btn-mini" title="Profile Settings">
+                            <svg style="width: 14px; height: 14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        </button>
+                        <button id="logout-btn-sidebar" class="logout-btn-mini" title="Logout">
+                            <svg style="width: 14px; height: 14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="my-profile">
+                    <div class="avatar" id="my-avatar">?</div>
+                    <div class="profile-info">
+                        <h4 id="my-name">Loading...</h4>
+                        <p id="my-email">...</p>
+                    </div>
+                </div>
+                <div class="search-container" style="margin-top: 16px; position: relative; display: flex; gap: 8px;">
+                    <div style="position: relative; flex: 1;">
+                        <input type="text" id="user-search" placeholder="Search by name or email..." style="font-size: 13px; padding: 10px 14px; padding-left: 36px; width: 100%;">
+                        <svg style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; opacity: 0.4;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    </div>
+                    <button id="search-btn-trigger" class="logout-btn-mini" style="padding: 0 12px;">Search</button>
+                    <button id="clear-search" class="logout-btn-mini" style="padding: 0 12px; display: none;">&times;</button>
+                </div>
+                <div id="user-count" style="font-size: 10px; color: var(--text-secondary); margin-top: 8px; opacity: 0.6; display: none;"></div>
+            </div>
+            <div class="user-list" id="user-list">
+                <!-- Users loaded here -->
+            </div>
+        </aside>
+
+        <main class="main-chat">
+            <!-- Active Chat View -->
+            <div id="active-chat" class="hidden" style="height: 100%; display: flex; flex-direction: column;">
+                <div class="chat-header">
+                    <button id="mobile-menu-btn" class="logout-btn-mini" style="display: none; margin-right: 12px;">Back</button>
+                    <h3 id="chat-target-name">Username</h3>
+                    <button id="logout-btn" class="logout-btn-mini">Logout</button>
+                </div>
+                <div class="messages-container" id="msg-container">
+                    <!-- Messages loaded here -->
+                </div>
+                <div class="input-area">
+                    <input type="text" id="msg-input" placeholder="Type a message..." autocomplete="off">
+                    <button class="btn" id="send-btn">
+                        <svg style="width: 20px; height: 20px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Empty State View -->
+            <div id="empty-view" class="no-chat-selected">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+                <h3>Welcome to Prathiya</h3>
+                <p>Select a friend from the sidebar to start chatting</p>
+                <button id="logout-btn-alt" class="logout-btn-mini" style="margin-top: 24px;">Logout</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Profile Modal (Self) -->
+    <div id="profile-modal" class="modal hidden">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 20px;">Profile Settings</h3>
+            <div class="input-group" style="margin-bottom: 16px;">
+                <label style="display: block; font-size: 12px; margin-bottom: 8px; opacity: 0.7;">Display Name</label>
+                <input type="text" id="profile-name-input" placeholder="Your name" style="width: 100%; padding: 12px; border: 1px solid var(--line-color); border-radius: 8px; background: var(--bg-secondary);">
+            </div>
+            <div id="profile-msg" class="message" style="display: none; margin-bottom: 16px;"></div>
+            <div style="display: flex; gap: 12px; margin-top: 24px;">
+                <button class="btn secondary" id="close-profile-btn" style="flex: 1; background: var(--line-color); color: var(--text-primary);">Cancel</button>
+                <button class="btn" id="save-profile-btn" style="flex: 1;">Save Changes</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- User View Profile Modal -->
+    <div id="user-view-profile-modal" class="modal hidden">
+        <div class="modal-content" style="text-align: center;">
+            <div id="view-profile-avatar" class="avatar" style="width: 80px; height: 80px; font-size: 32px; margin: 0 auto 20px;">?</div>
+            <h2 id="view-profile-name" style="margin-bottom: 8px;">Username</h2>
+            <p id="view-profile-email" style="opacity: 0.7; font-size: 14px; margin-bottom: 20px;">email@example.com</p>
+            <div id="view-profile-status" style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; margin-bottom: 24px;">
+                <span class="presence-indicator" style="width: 10px; height: 10px; border-radius: 50%; background: #ccc;"></span>
+                <span id="view-profile-status-text">Offline</span>
+            </div>
+            <div style="display: flex; gap: 12px; margin-top: 24px;">
+                <button class="btn secondary" id="close-view-profile-btn" style="flex: 1; background: var(--line-color); color: var(--text-primary);">Close</button>
+                <button class="btn" id="view-profile-chat-btn" style="flex: 1;">Message</button>
+            </div>
+        </div>
+    </div>
+
+    </div> <!-- End app-container -->
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.1/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/9.22.1/firebase-auth.js";
+        import { getDatabase, ref, set, push, onValue, onChildAdded, serverTimestamp, onDisconnect, query, orderByChild, equalTo, get, startAt, endAt } from "https://www.gstatic.com/firebasejs/9.22.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyClcCd2M8Vpc_TnweeN4nYFt_NF9evg2cI",
+            authDomain: "saugata-chat.firebaseapp.com",
+            projectId: "saugata-chat",
+            storageBucket: "saugata-chat.firebasestorage.app",
+            messagingSenderId: "495504157865",
+            appId: "1:495504157865:web:839283aa178e4514b00db8",
+            databaseURL: "https://saugata-chat-default-rtdb.firebaseio.com/"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+
+        // Global State
+        let currentUser = null;
+        let selectedUser = null;
+        let currentChatId = null;
+        let isLoginMode = true;
+        let activeListeners = [];
+        let lastMessages = {};
+        let typingTimeout = null;
+        let presenceListeners = {};
+        let typingListeners = {};
+        let lastMessageDate = null;
+
+        // DOM Elements
+        const authPage = document.getElementById('auth-page');
+        const chatPage = document.getElementById('chat-page');
+        const profileModal = document.getElementById('profile-modal');
+        const userViewProfileModal = document.getElementById('user-view-profile-modal');
+        const openProfileBtn = document.getElementById('open-profile-btn');
+        const closeProfileBtn = document.getElementById('close-profile-btn');
+        const closeViewProfileBtn = document.getElementById('close-view-profile-btn');
+        const saveProfileBtn = document.getElementById('save-profile-btn');
+        const viewProfileChatBtn = document.getElementById('view-profile-chat-btn');
+        const profileNameInput = document.getElementById('profile-name-input');
+        const profileMsg = document.getElementById('profile-msg');
+        const loginForm = document.getElementById('login-form');
+        const signupForm = document.getElementById('signup-form');
+        const toggleBtn = document.getElementById('toggle-btn');
+        const authMsg = document.getElementById('auth-msg');
+        const userList = document.getElementById('user-list');
+        const msgContainer = document.getElementById('msg-container');
+        const msgInput = document.getElementById('msg-input');
+        const sendBtn = document.getElementById('send-btn');
+        const activeChatView = document.getElementById('active-chat');
+        const mainChat = document.querySelector('.main-chat');
+        const emptyView = document.getElementById('empty-view');
+        const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+        const sidebar = document.querySelector('.sidebar');
+        const searchInput = document.getElementById('user-search');
+        const clearSearchBtn = document.getElementById('clear-search');
+        const searchBtnTrigger = document.getElementById('search-btn-trigger');
+        const userCountDisplay = document.getElementById('user-count');
+        const refreshUsersBtn = document.getElementById('refresh-users');
+
+        // Mobile Navigation Helper
+        const showView = (view) => {
+            if (view === 'sidebar') {
+                sidebar.classList.remove('hidden-mobile');
+                mainChat.classList.add('hidden-mobile');
+                mainChat.classList.remove('visible-mobile');
+                mobileMenuBtn.style.display = 'none';
+            } else {
+                sidebar.classList.add('hidden-mobile');
+                mainChat.classList.remove('hidden-mobile');
+                mainChat.classList.add('visible-mobile');
+                mobileMenuBtn.style.display = 'block';
+            }
+        };
+
+        // Mobile Responsiveness
+        const checkMobile = () => {
+            // Always show mobile-style menu button if a chat is active
+            mobileMenuBtn.style.display = selectedUser ? 'block' : 'none';
+            
+            if (!selectedUser) {
+                showView('sidebar');
+            } else {
+                showView('chat');
+            }
+        };
+        window.addEventListener('resize', checkMobile);
+        checkMobile();
+
+        mobileMenuBtn.onclick = () => {
+            selectedUser = null;
+            showView('sidebar');
+        };
+
+        refreshUsersBtn.onclick = () => {
+            initHomePage();
+        };
+
+        // Profile Actions
+        openProfileBtn.onclick = () => {
+            profileNameInput.value = currentUser.displayName || '';
+            profileModal.classList.remove('hidden');
+            profileMsg.style.display = 'none';
+        };
+
+        closeProfileBtn.onclick = () => {
+            profileModal.classList.add('hidden');
+        };
+
+        const showUserProfile = (u) => {
+            const avatar = document.getElementById('view-profile-avatar');
+            const name = document.getElementById('view-profile-name');
+            const email = document.getElementById('view-profile-email');
+            const statusIndicator = document.querySelector('#user-view-profile-modal .presence-indicator');
+            const statusText = document.getElementById('view-profile-status-text');
+
+            avatar.innerText = (u.name ? u.name[0] : (u.email ? u.email[0] : '?')).toUpperCase();
+            name.innerText = u.name || 'Anonymous';
+            email.innerText = u.email || 'No email provided';
+            
+            // Check presence
+            const presenceRef = ref(db, 'presence/' + u.uid);
+            get(presenceRef).then(snap => {
+                const isOnline = snap.exists() && snap.val().online;
+                statusIndicator.style.background = isOnline ? '#44b700' : '#ccc';
+                statusText.innerText = isOnline ? 'Online' : 'Offline';
+            });
+
+            viewProfileChatBtn.onclick = () => {
+                userViewProfileModal.classList.add('hidden');
+                startChat(u);
+            };
+
+            userViewProfileModal.classList.remove('hidden');
+        };
+
+        closeViewProfileBtn.onclick = () => {
+            userViewProfileModal.classList.add('hidden');
+        };
+
+        saveProfileBtn.onclick = async () => {
+            const newName = profileNameInput.value.trim();
+            if (!newName) return;
+            
+            saveProfileBtn.disabled = true;
+            try {
+                await updateProfile(currentUser, { displayName: newName });
+                await set(ref(db, 'users/' + currentUser.uid + '/name'), newName);
+                
+                document.getElementById('my-name').innerText = newName;
+                document.getElementById('my-avatar').innerText = newName[0].toUpperCase();
+                
+                profileMsg.innerText = 'Profile updated successfully!';
+                profileMsg.className = 'message success';
+                profileMsg.style.display = 'block';
+                setTimeout(() => profileModal.classList.add('hidden'), 1500);
+            } catch (err) {
+                profileMsg.innerText = err.message;
+                profileMsg.className = 'message error';
+                profileMsg.style.display = 'block';
+            } finally {
+                saveProfileBtn.disabled = false;
+            }
+        };
+
+        let searchTimeout = null;
+        const performSearch = async (isManual = false) => {
+            const term = searchInput.value.toLowerCase().trim();
+            clearSearchBtn.style.display = term ? 'block' : 'none';
+            
+            if (!term) {
+                renderUserList(allUsers);
+                return;
+            }
+
+            // 1. Local Filter (Fast and Reliable)
+            const filtered = filterUsers(allUsers, term);
+            
+            // 2. Only attempt a database search if local search found nothing and the user explicitly clicked "Search"
+            if (isManual && filtered.length === 0) {
+                userList.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-secondary); font-size:13px;">Searching database for "' + term + '"...</div>';
+                
+                try {
+                    let foundUsers = [];
+                    console.log("Searching database for:", term);
+                    
+                    // Simple, direct database search with a timeout
+                    const searchPromise = (async () => {
+                        // Email Search
+                        const emailQuery = query(ref(db, 'users'), orderByChild('email'), equalTo(term));
+                        const snap = await get(emailQuery);
+                        if (snap.exists()) {
+                            snap.forEach(child => {
+                                const u = child.val();
+                                if (u.uid !== currentUser.uid && !foundUsers.some(fu => fu.uid === u.uid)) {
+                                    foundUsers.push(u);
+                                }
+                            });
+                        }
+
+                        // Name Search (case-sensitive)
+                        const originalTerm = searchInput.value.trim();
+                        const tryNameQuery = async (qTerm) => {
+                            if (!qTerm) return;
+                            const nameQuery = query(ref(db, 'users'), orderByChild('name'), startAt(qTerm), endAt(qTerm + '\uf8ff'));
+                            const snap = await get(nameQuery);
+                            if (snap.exists()) {
+                                snap.forEach(child => {
+                                    const u = child.val();
+                                    if (u.uid !== currentUser.uid && !foundUsers.some(fu => fu.uid === u.uid)) {
+                                        foundUsers.push(u);
+                                    }
+                                });
+                            }
+                        };
+                        await tryNameQuery(originalTerm);
+                        // Also try lowercase if different
+                        if (originalTerm.toLowerCase() !== originalTerm) {
+                            await tryNameQuery(originalTerm.toLowerCase());
+                        }
+                    })();
+
+                    await Promise.race([
+                        searchPromise,
+                        new Promise((_, reject) => setTimeout(() => reject(new Error("Database search timed out")), 5000))
+                    ]);
+
+                    if (foundUsers.length > 0) {
+                        renderUserList(foundUsers);
+                        return;
+                    }
+                } catch (err) {
+                    console.error("Database search failed:", err);
+                    // Continue to show local results if database search fails
+                }
+            }
+            
+            // Default to showing whatever local search found
+            renderUserList(filtered);
+        };
+
+        searchBtnTrigger.onclick = () => performSearch(true);
+        searchInput.onkeydown = (e) => { if (e.key === 'Enter') performSearch(true); };
+        searchInput.oninput = () => {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => performSearch(false), 300);
+        };
+
+        let allUsers = [];
+
+        // --- Auth UI Logic ---
+
+        toggleBtn.onclick = () => {
+            isLoginMode = !isLoginMode;
+            authMsg.style.display = 'none';
+            if (isLoginMode) {
+                loginForm.classList.remove('hidden');
+                signupForm.classList.add('hidden');
+                document.getElementById('auth-title').innerText = 'Prathiya';
+                document.getElementById('toggle-hint').innerText = "Don't have an account?";
+                toggleBtn.innerText = 'Sign Up';
+            } else {
+                loginForm.classList.add('hidden');
+                signupForm.classList.remove('hidden');
+                document.getElementById('auth-title').innerText = 'Join Prathiya';
+                document.getElementById('toggle-hint').innerText = 'Already have an account?';
+                toggleBtn.innerText = 'Sign In';
+            }
+        };
+
+        const setBtnLoading = (id, loading) => {
+            const btn = document.getElementById(id);
+            const text = btn.querySelector('.btn-text');
+            const loader = btn.querySelector('.loader');
+            btn.disabled = loading;
+            text.style.display = loading ? 'none' : 'block';
+            loader.style.display = loading ? 'block' : 'none';
+        };
+
+        const showAuthError = (msg) => {
+            authMsg.innerText = msg;
+            authMsg.className = 'message error';
+            authMsg.style.display = 'block';
+        };
+
+        // --- Firebase Auth Actions ---
+
+        loginForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const pass = document.getElementById('login-password').value;
+            setBtnLoading('login-btn', true);
+            try {
+                await signInWithEmailAndPassword(auth, email, pass);
+            } catch (err) {
+                showAuthError(err.message);
+                setBtnLoading('login-btn', false);
+            }
+        };
+
+        signupForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const name = document.getElementById('signup-name').value.trim();
+            const email = document.getElementById('signup-email').value.trim().toLowerCase();
+            const pass = document.getElementById('signup-password').value;
+            const confirm = document.getElementById('signup-confirm').value;
+
+            if (pass !== confirm) return showAuthError('Passwords do not match');
+            if (pass.length < 6) return showAuthError('Password too weak');
+
+            setBtnLoading('signup-btn', true);
+            try {
+                const res = await createUserWithEmailAndPassword(auth, email, pass);
+                await updateProfile(res.user, { displayName: name });
+                // Save user to DB
+                await set(ref(db, 'users/' + res.user.uid), {
+                    name, email, uid: res.user.uid
+                });
+            } catch (err) {
+                showAuthError(err.message);
+                setBtnLoading('signup-btn', false);
+            }
+        };
+
+        const logout = () => {
+            signOut(auth).then(() => location.reload());
+        };
+        document.getElementById('logout-btn').onclick = logout;
+        document.getElementById('logout-btn-alt').onclick = logout;
+        document.getElementById('logout-btn-sidebar').onclick = logout;
+
+        // --- Auth State Observer ---
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                authPage.style.display = 'none';
+                chatPage.style.display = 'grid';
+                document.getElementById('my-name').innerText = user.displayName || 'User';
+                document.getElementById('my-email').innerText = user.email;
+                document.getElementById('my-avatar').innerText = (user.displayName ? user.displayName[0] : 'U').toUpperCase();
+                
+                // Presence System
+                const presenceRef = ref(db, 'presence/' + user.uid);
+                onDisconnect(presenceRef).remove();
+                set(presenceRef, { online: true, last_seen: serverTimestamp() });
+
+                // Last Messages Listener
+                const lastMsgsRef = ref(db, 'last_messages');
+                onValue(lastMsgsRef, (snap) => {
+                    if (snap.exists()) {
+                        lastMessages = snap.val();
+                        if (allUsers.length > 0) renderUserList(allUsers);
+                    }
+                });
+
+                // Aggressively sync user profile to DB for discovery
+                const userRef = ref(db, 'users/' + user.uid);
+                set(userRef, {
+                    name: user.displayName || 'User',
+                    email: user.email,
+                    uid: user.uid
+                }).then(() => console.log("Profile synced to DB")).catch(e => console.error("Profile sync failed", e));
+
+                // On mobile, show sidebar initially if no chat selected
+                if (window.innerWidth <= 768 && !selectedUser) {
+                    showView('sidebar');
+                }
+                
+                initHomePage();
+            } else {
+                authPage.style.display = 'block';
+                chatPage.style.display = 'none';
+            }
+        });
+
+        // --- Messaging Logic ---
+
+        let usersListener = null;
+
+        function initHomePage() {
+            // Prevent duplicate listeners
+            if (usersListener) usersListener();
+            
+            // Load Users for Sidebar
+            userList.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-secondary); font-size:13px;">Loading users...</div>';
+            
+            const usersRef = ref(db, 'users');
+            usersListener = onValue(usersRef, (snap) => {
+                allUsers = [];
+                console.log("Raw Users Snap from DB:", snap.val());
+                if (snap.exists()) {
+                    snap.forEach((child) => {
+                        const u = child.val();
+                        // Ensure we have a valid user object and it's not the current user
+                        if (u && u.uid) {
+                            if (u.uid !== currentUser.uid) {
+                                allUsers.push(u);
+                            } else {
+                                console.log("Skipping current user:", u.email);
+                            }
+                        } else {
+                            console.warn("Invalid user object in DB:", u);
+                        }
+                    });
+                } else {
+                    console.log("No users exist in DB at all.");
+                }
+                
+                // Update user count display
+                userCountDisplay.style.display = 'block';
+                userCountDisplay.innerText = `Found ${allUsers.length} other user${allUsers.length === 1 ? '' : 's'} in the system.`;
+                console.log("Total users fetched:", allUsers.length);
+
+                // Re-apply current search filter if any
+                const term = searchInput.value.toLowerCase().trim();
+                if (term) {
+                    const filtered = filterUsers(allUsers, term);
+                    renderUserList(filtered);
+                } else {
+                    renderUserList(allUsers);
+                }
+            }, (error) => {
+                console.error("Error fetching users:", error);
+                userList.innerHTML = `<div style="text-align:center; padding:20px; color:var(--error-color); font-size:12px;">
+                    <p>Failed to load users.</p>
+                    <p style="margin-top:4px; opacity:0.7;">${error.message}</p>
+                </div>`;
+            });
+
+            // searchInput.oninput = performSearch; // Handled above with debounce
+
+            clearSearchBtn.onclick = () => {
+                searchInput.value = '';
+                clearSearchBtn.style.display = 'none';
+                renderUserList(allUsers);
+                searchInput.focus();
+            };
+        }
+
+        function filterUsers(users, term) {
+            const words = term.split(/\s+/).filter(w => w.length > 0);
+            if (words.length === 0) return users;
+            
+            return users.filter(u => {
+                const name = (u.name || 'Anonymous').toLowerCase();
+                const email = (u.email || '').toLowerCase();
+                // Check if ALL words of the search term are present in either name or email
+                return words.every(word => name.includes(word) || email.includes(word));
+            });
+        }
+
+        function renderUserList(users) {
+            userList.innerHTML = '';
+            const term = searchInput.value.toLowerCase().trim();
+
+            if (users.length === 0) {
+                const isSearching = term.length > 0;
+                
+                // Check if they are searching for themselves
+                const searchingForSelf = isSearching && (
+                    (currentUser.displayName && currentUser.displayName.toLowerCase().includes(term)) ||
+                    (currentUser.email && currentUser.email.toLowerCase().includes(term))
+                );
+
+                userList.innerHTML = `
+                    <div style="text-align:center; padding:32px 20px; color:var(--text-secondary); font-size:13px;">
+                        <svg style="width:32px; height:32px; margin:0 auto 12px; opacity:0.2;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+                        <p>${isSearching ? 'No matching users found.' : 'No other users found yet.'}</p>
+                        ${searchingForSelf ? '<p style="margin-top:8px; font-size:11px; color:var(--accent-color); opacity:0.8;">Note: You cannot chat with yourself, so you won\'t appear in your own search results.</p>' : ''}
+                        ${!isSearching ? '<p style="margin-top:8px; font-size:11px; opacity:0.6;">Invite friends to join Prathiya or create another account to test!</p>' : ''}
+                    </div>
+                `;
+                return;
+            }
+
+            // Sort users by last message timestamp
+            const sortedUsers = [...users].sort((a, b) => {
+                const chatIdA = [currentUser.uid, a.uid].sort().join("_");
+                const chatIdB = [currentUser.uid, b.uid].sort().join("_");
+                const timeA = lastMessages[chatIdA]?.timestamp || 0;
+                const timeB = lastMessages[chatIdB]?.timestamp || 0;
+                return timeB - timeA;
+            });
+
+            sortedUsers.forEach((u) => {
+                const item = document.createElement('div');
+                item.className = 'user-item';
+                if (selectedUser && selectedUser.uid === u.uid) item.classList.add('active');
+                
+                const userName = u.name || 'Anonymous';
+                const initial = (userName[0] || u.email[0] || '?').toUpperCase();
+                
+                const chatId = [currentUser.uid, u.uid].sort().join("_");
+                const lastMsg = lastMessages[chatId];
+                const lastMsgText = lastMsg ? (lastMsg.senderId === currentUser.uid ? 'You: ' : '') + lastMsg.text : 'No messages yet';
+                const lastMsgTime = lastMsg ? formatTime(lastMsg.timestamp) : '';
+
+                item.innerHTML = `
+                    <div class="avatar-container" style="position: relative;">
+                        <div class="avatar">${initial}</div>
+                        <div id="presence-${u.uid}" class="presence-indicator" style="position: absolute; bottom: 0; right: 0; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--sidebar-bg); background: #ccc;"></div>
+                    </div>
+                    <div class="profile-info" style="flex: 1; min-width: 0;">
+                        <div style="display: flex; justify-content: space-between; align-items: baseline;">
+                            <h4 style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${userName}</h4>
+                            <span style="font-size: 10px; opacity: 0.5;">${lastMsgTime}</span>
+                        </div>
+                        <div style="display: flex; justify-content: space-between; align-items: center;">
+                            <p style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; flex: 1;">${lastMsgText}</p>
+                            <button class="view-profile-mini-btn" title="View Profile" style="background: none; border: none; padding: 4px; cursor: pointer; opacity: 0.4; transition: opacity 0.2s;">
+                                <svg style="width: 14px; height: 14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                
+                item.onclick = (e) => {
+                    if (e.target.closest('.view-profile-mini-btn')) {
+                        e.stopPropagation();
+                        showUserProfile(u);
+                    } else {
+                        startChat(u, item);
+                    }
+                };
+                userList.appendChild(item);
+
+                // Presence Listener for this user
+                if (!presenceListeners[u.uid]) {
+                    const presenceRef = ref(db, 'presence/' + u.uid);
+                    presenceListeners[u.uid] = onValue(presenceRef, (snap) => {
+                        const indicator = document.getElementById(`presence-${u.uid}`);
+                        if (indicator) {
+                            indicator.style.background = snap.exists() && snap.val().online ? '#44b700' : '#ccc';
+                        }
+                    });
+                }
+            });
+        }
+
+        function formatTime(ts) {
+            if (!ts) return '';
+            const date = new Date(ts);
+            const now = new Date();
+            const diff = now - date;
+            const oneDay = 24 * 60 * 60 * 1000;
+            
+            if (diff < oneDay && date.getDate() === now.getDate()) {
+                return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            } else if (diff < oneDay * 2) {
+                return 'Yesterday';
+            } else {
+                return date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+            }
+        }
+
+        function startChat(user, element) {
+            // UI State - always show chat view
+            emptyView.classList.add('hidden');
+            activeChatView.classList.remove('hidden');
+
+            if (selectedUser && selectedUser.uid === user.uid) {
+                if (window.innerWidth <= 768) showView('chat');
+                return;
+            }
+            selectedUser = user;
+            lastMessageDate = null; // Reset date grouping
+            
+            // Highlight selected user
+            document.querySelectorAll('.user-item').forEach(el => el.classList.remove('active'));
+            if (element) {
+                element.classList.add('active');
+            } else {
+                // If element is not provided (e.g., from search or profile view), find the item in the list
+                const allItems = document.querySelectorAll('.user-item');
+                allItems.forEach(item => {
+                    if (item.querySelector('h4')?.innerText === user.name) {
+                        item.classList.add('active');
+                    }
+                });
+            }
+            
+            document.getElementById('chat-target-name').innerText = user.name || 'Anonymous';
+
+            // Show chat view (always fullscreen now)
+            showView('chat');
+            mobileMenuBtn.style.display = 'block';
+
+            // Chat ID Logic (sorted UIDs)
+            const ids = [currentUser.uid, user.uid].sort();
+            currentChatId = ids[0] + "_" + ids[1];
+
+            // Clear previous listeners
+            activeListeners.forEach(unsubscribe => unsubscribe());
+            activeListeners = [];
+
+            // Typing Indicator Listener
+            const typingRef = ref(db, `typing/${currentChatId}/${user.uid}`);
+            const unsubTyping = onValue(typingRef, (snap) => {
+                const header = document.querySelector('.chat-header h3');
+                if (snap.exists() && snap.val() === true) {
+                    header.innerHTML = `${user.name || 'Anonymous'} <span style="font-size: 11px; font-weight: normal; color: var(--accent-color); margin-left: 8px; font-style: italic;">typing...</span>`;
+                } else {
+                    header.innerText = user.name || 'Anonymous';
+                }
+            });
+            activeListeners.push(unsubTyping);
+
+            // Typing Input Handler
+            msgInput.oninput = () => {
+                const myTypingRef = ref(db, `typing/${currentChatId}/${currentUser.uid}`);
+                set(myTypingRef, true);
+                clearTimeout(typingTimeout);
+                typingTimeout = setTimeout(() => {
+                    set(myTypingRef, false);
+                }, 2000);
+            };
+
+            // Load Messages
+            loadMessages();
+        }
+
+        function loadMessages() {
+            msgContainer.innerHTML = '<div class="no-chat-selected" style="height:auto; opacity:0.5;"><p>Loading messages...</p></div>';
+            const chatRef = ref(db, 'messages/' + currentChatId);
+            
+            const unsubValue = onValue(chatRef, (snap) => {
+                if (!snap.exists()) {
+                    msgContainer.innerHTML = '<div class="no-chat-selected" style="height:auto; opacity:0.5;"><p>No messages yet. Start the conversation!</p></div>';
+                } else {
+                    // If messages exist, we clear the loading state
+                    // The onChildAdded will handle the rendering
+                    if (msgContainer.querySelector('p')?.innerText.includes('Loading messages')) {
+                        msgContainer.innerHTML = '';
+                    }
+                }
+            }, { onlyOnce: true });
+            activeListeners.push(unsubValue);
+
+            const unsubChild = onChildAdded(chatRef, (snap) => {
+                const msg = snap.val();
+                if (msgContainer.querySelector('p')?.innerText.includes('No messages') || 
+                    msgContainer.querySelector('p')?.innerText.includes('Loading messages')) {
+                    msgContainer.innerHTML = '';
+                }
+                renderMessage(msg);
+            });
+            activeListeners.push(unsubChild);
+        }
+
+        function renderMessage(msg) {
+            const isMe = msg.senderId === currentUser.uid;
+            
+            // Date Grouping
+            if (msg.timestamp) {
+                const date = new Date(msg.timestamp);
+                const dateStr = date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+                if (dateStr !== lastMessageDate) {
+                    const divider = document.createElement('div');
+                    divider.className = 'date-divider';
+                    divider.style.textAlign = 'center';
+                    divider.style.margin = '20px 0';
+                    divider.style.fontSize = '11px';
+                    divider.style.opacity = '0.5';
+                    divider.style.textTransform = 'uppercase';
+                    divider.style.letterSpacing = '1px';
+                    divider.innerText = dateStr;
+                    msgContainer.appendChild(divider);
+                    lastMessageDate = dateStr;
+                }
+            }
+
+            const bubble = document.createElement('div');
+            bubble.className = `message-bubble ${isMe ? 'sent' : 'received'}`;
+            
+            const time = msg.timestamp ? new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '...';
+            
+            bubble.innerHTML = `
+                <div>${msg.text}</div>
+                <span class="msg-time">${time}</span>
+            `;
+            msgContainer.appendChild(bubble);
+            msgContainer.scrollTop = msgContainer.scrollHeight;
+        }
+
+        async function send() {
+            const text = msgInput.value.trim();
+            if (!text || !currentChatId) return;
+
+            msgInput.value = '';
+            sendBtn.disabled = true;
+
+            // Clear typing status immediately
+            const myTypingRef = ref(db, `typing/${currentChatId}/${currentUser.uid}`);
+            set(myTypingRef, false);
+            clearTimeout(typingTimeout);
+
+            try {
+                const chatRef = ref(db, 'messages/' + currentChatId);
+                const msgData = {
+                    senderId: currentUser.uid,
+                    receiverId: selectedUser.uid,
+                    text: text,
+                    timestamp: serverTimestamp()
+                };
+                await push(chatRef, msgData);
+
+                // Update Last Message
+                const lastMsgRef = ref(db, 'last_messages/' + currentChatId);
+                await set(lastMsgRef, {
+                    text: text,
+                    senderId: currentUser.uid,
+                    timestamp: Date.now() // Use client time for immediate UI feedback if needed, but serverTimestamp is better for consistency
+                });
+            } catch (err) {
+                console.error(err);
+            } finally {
+                sendBtn.disabled = false;
+                msgInput.focus();
+            }
+        }
+
+        sendBtn.onclick = send;
+        msgInput.onkeydown = (e) => { if (e.key === 'Enter') send(); };
+
+    </script>
+</body>
+</html>
+
